@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CELEBRATION_PHASE_MS,
   CELEBRATION_TOTAL_MS,
+  getCelebrationPhaseSequence,
   getSportBallVisual,
   measureWinningSquareOrigin,
   SPORT_BALL_VISUALS,
@@ -51,6 +52,27 @@ describe("live arena celebration helpers", () => {
     );
   });
 
+  it("only adds the pool highlight phase for quarter-pool wins", () => {
+    const baseSequence = [
+      "anticipation",
+      "spin",
+      "burst",
+      "banner",
+      "complete",
+    ];
+
+    expect(getCelebrationPhaseSequence("user-square")).toEqual(baseSequence);
+    expect(getCelebrationPhaseSequence("mystery-square")).toEqual(baseSequence);
+    expect(getCelebrationPhaseSequence("quarter-pool")).toEqual([
+      "anticipation",
+      "pool-highlight",
+      "spin",
+      "burst",
+      "banner",
+      "complete",
+    ]);
+  });
+
   it("measures the center and square size of the marked winning square", () => {
     vi.stubGlobal("document", {
       querySelector: vi.fn(() => ({
@@ -83,16 +105,21 @@ describe("live arena celebration helpers", () => {
     });
     expect(measureWinningSquareOrigin()).toBeNull();
 
-    vi.stubGlobal("document", {
-      querySelector: vi.fn(() => ({
-        getBoundingClientRect: () => ({
-          left: 10,
-          top: 20,
-          width: 0,
-          height: 30,
-        }),
-      })),
-    });
-    expect(measureWinningSquareOrigin()).toBeNull();
+    for (const [width, height] of [
+      [0, 30],
+      [40, 0],
+    ]) {
+      vi.stubGlobal("document", {
+        querySelector: vi.fn(() => ({
+          getBoundingClientRect: () => ({
+            left: 10,
+            top: 20,
+            width,
+            height,
+          }),
+        })),
+      });
+      expect(measureWinningSquareOrigin()).toBeNull();
+    }
   });
 });
